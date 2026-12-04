@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쇼핑 리스트</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: #f4f5f7;
+    color: #222;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    padding: 24px;
+  }
+  h1 { margin: 0 0 16px; font-size: 1.5rem; }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type="text"] {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  input[type="text"]:focus { outline: none; border-color: #3b82f6; }
+  button {
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .add-btn { background: #3b82f6; color: #fff; padding: 10px 16px; }
+  .add-btn:hover { background: #2563eb; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px solid #eee;
+  }
+  li input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+  li span { flex: 1; word-break: break-word; }
+  li.done span { text-decoration: line-through; color: #999; }
+  .del-btn { background: transparent; color: #999; padding: 4px 8px; font-size: 1.1rem; }
+  .del-btn:hover { color: #e11d48; }
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    font-size: 0.9rem;
+    color: #666;
+  }
+  .clear-btn { background: #f1f1f1; color: #444; padding: 6px 10px; font-size: 0.85rem; }
+  .clear-btn:hover { background: #e5e5e5; }
+  .empty { text-align: center; color: #999; padding: 24px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🛒 쇼핑 리스트</h1>
+  <form id="addForm">
+    <input type="text" id="itemInput" placeholder="살 물건을 입력하세요" autocomplete="off" autofocus>
+    <button type="submit" class="add-btn">추가</button>
+  </form>
+  <ul id="list"></ul>
+  <div class="footer">
+    <span id="count"></span>
+    <button class="clear-btn" id="clearDone">완료 항목 삭제</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'shopping-list';
+  let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+  const form = document.getElementById('addForm');
+  const input = document.getElementById('itemInput');
+  const list = document.getElementById('list');
+  const count = document.getElementById('count');
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  function render() {
+    list.innerHTML = '';
+    if (items.length === 0) {
+      list.innerHTML = '<li class="empty">목록이 비어 있습니다</li>';
+    }
+    items.forEach(item => {
+      const li = document.createElement('li');
+      if (item.done) li.classList.add('done');
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = item.done;
+      checkbox.addEventListener('change', () => {
+        item.done = checkbox.checked;
+        save(); render();
+      });
+
+      const span = document.createElement('span');
+      span.textContent = item.text;
+
+      const del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = '✕';
+      del.title = '삭제';
+      del.addEventListener('click', () => {
+        items = items.filter(i => i.id !== item.id);
+        save(); render();
+      });
+
+      li.append(checkbox, span, del);
+      list.appendChild(li);
+    });
+    const done = items.filter(i => i.done).length;
+    count.textContent = `전체 ${items.length}개 · 완료 ${done}개`;
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    items.push({ id: Date.now(), text, done: false });
+    input.value = '';
+    save(); render();
+  });
+
+  document.getElementById('clearDone').addEventListener('click', () => {
+    items = items.filter(i => !i.done);
+    save(); render();
+  });
+
+  render();
+</script>
+</body>
+</html>
